@@ -1,0 +1,8 @@
+'use client';
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { api } from '../../lib/api';
+import type { Order } from '../../types';
+import OrderTable from '../../components/admin/OrderTable';
+import LoadingSpinner from '../../components/shared/LoadingSpinner';
+export default function Admin(){const router=useRouter(),[orders,setOrders]=useState<Order[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState('');useEffect(()=>{const token=sessionStorage.getItem('thread-admin-token');if(!token){router.replace('/admin/login');return}api<Order[]>('/orders',{headers:{Authorization:`Bearer ${token}`}}).then(setOrders).catch(e=>{if(/invalid|expired|authentication/i.test(e.message)){sessionStorage.removeItem('thread-admin-token');router.replace('/admin/login')}else setError(e.message)}).finally(()=>setLoading(false))},[router]);async function status(id:string,status:string){try{const token=sessionStorage.getItem('thread-admin-token');const updated=await api<Order>(`/orders/${id}/status`,{method:'PATCH',headers:{Authorization:`Bearer ${token}`},body:JSON.stringify({status})});setOrders(orders.map(o=>o._id===id?updated:o));setError('')}catch(e){setError(e instanceof Error?e.message:'Update failed')}}return <main className="content-section page"><div className="row"><div><div className="eyebrow">STUDIO MANAGEMENT</div><h1>ORDERS.</h1></div><button className="text-link" onClick={()=>{sessionStorage.removeItem('thread-admin-token');router.push('/admin/login')}}>Sign out</button></div>{error&&<p className="error" role="alert">{error}</p>}{loading?<LoadingSpinner/>:<OrderTable orders={orders} onStatus={(id,s)=>void status(id,s)}/>}</main>}
