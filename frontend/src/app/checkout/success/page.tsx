@@ -25,7 +25,7 @@ function Success() {
         if (data.paymentStatus === 'Paid') {
           // Avoid clearing a newly created cart when an old receipt is revisited.
           const key = `stripe-receipt-cleared:${sessionId}`;
-          if (!localStorage.getItem(key)) { useCartStore.getState().clear(); localStorage.setItem(key, 'true'); }
+          if (typeof window !== 'undefined' && !localStorage.getItem(key)) { useCartStore.getState().clear(); localStorage.setItem(key, 'true'); }
         }
       }).catch(err => { if (!controller.signal.aborted) setError(err instanceof Error ? err.message : 'Payment verification failed.'); })
       .finally(() => { if (!controller.signal.aborted) setBusy(false); });
