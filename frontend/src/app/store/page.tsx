@@ -32,7 +32,7 @@ function ProductCard({ product }: { product: Product }) {
   const add = useCartStore(s => s.add);
   const reduced = useReducedMotion();
   function addToCart() {
-    const design: Design = { id: crypto.randomUUID(), shirtColor: product.color, size, side: 'front', customText: product.name, font: 'Arial', textColor: '#ffffff', printStyle: 'Classic Clean', uploadedImageUrl: '', previewSnapshotUrl: product.image, position: { x: 0, y: 0, scale: 1, rotation: 0 } };
+    const design: Design = { id: crypto.randomUUID(), name: product.name, shirtColor: product.color, size, side: 'front', customText: product.name, font: 'Arial', textColor: '#ffffff', printStyle: 'Classic Clean', uploadedImageUrl: '', previewSnapshotUrl: product.image, position: { x: 0, y: 0, scale: 1, rotation: 0 } };
     add(design);
   }
   return <TiltCard><article className="shop-card"><div className="shop-image"><img src={product.image} alt={`${product.name} printed ${product.color} T-shirt`} loading="lazy" /></div><div className="shop-details"><div className="shop-meta"><span>{product.category}</span><span>{product.color}</span></div><h2>{product.name}</h2><p className="shop-price">Rs. 2,499</p><label htmlFor={`size-${product.image}`}>SIZE</label><div className="shop-buy"><select id={`size-${product.image}`} value={size} onChange={e => setSize(e.target.value as Size)} aria-label={`Size for ${product.name}`}>{sizes.map(s => <option key={s}>{s}</option>)}</select><motion.button className="button primary glow-button" whileHover={reduced ? undefined : { scale: 1.02 }} whileTap={reduced ? undefined : { scale: .96 }} onClick={addToCart}>Add to cart</motion.button></div></div></article></TiltCard>;

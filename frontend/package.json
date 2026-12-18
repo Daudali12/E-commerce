@@ -8,6 +8,7 @@
     "start": "next start"
   },
   "dependencies": {
+    "@stripe/stripe-js": "^10.5.1",
     "framer-motion": "^15.0.3",
     "html2canvas": "^1.4.1",
     "lucide-react": "^0.468.0",
