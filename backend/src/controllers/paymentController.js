@@ -24,7 +24,7 @@ export async function createCheckoutSession(req, res, next) {
     order.paymentAmountMinor = order.items.reduce((sum, item, i) => sum + item.qty * amounts[i], 0);
     await order.save();
     const session = await stripe.checkout.sessions.create({
-      mode: 'payment', payment_method_types: ['card'], customer_email: order.customer.email,
+      mode: 'payment', allowed_payment_method_types: ['card'], customer_email: order.customer.email,
       line_items: order.items.map((item, i) => ({ quantity: item.qty, price_data: {
         currency, unit_amount: amounts[i], product_data: { name: item.name ? `${item.name} - ${item.shirtColor} / ${item.size}` : `Custom tee - ${item.shirtColor} / ${item.size}`, description: `${item.side} - ${item.printStyle}${item.customText ? ` - "${item.customText.slice(0, 60)}"` : ''}` }
       } })),

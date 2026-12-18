@@ -12,3 +12,18 @@
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:0.01ms!important;animation-iteration-count:1!important;transition-duration:0.01ms!important}.shop-card:hover .shop-image img{transform:none}.tilt-card{transform:none!important}.hero-parallax{transform:none!important}.print-sweep{display:none}}
 
 .payment-badge{display:inline-block;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:700;background:#343434;color:#eee}.payment-paid{background:#14532d;color:#dcfce7}.payment-unpaid{background:#593b13;color:#fef3c7}.payment-failed{background:#7f1d1d;color:#fee2e2}
+/* Realistic shirt photos (transparent PNG mockups) */
+.template-art-photo{padding:10px}
+.real-tee{position:relative;height:100%;aspect-ratio:660/880;max-width:100%}
+.template-art .real-tee-img{width:100%;height:100%;object-fit:contain;display:block;filter:drop-shadow(0 10px 9px #0007)}
+.real-tee-design{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.tee-real{position:relative;width:100%;aspect-ratio:660/880;isolation:isolate}
+.tee-real .tee-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;pointer-events:none;user-select:none;-webkit-user-drag:none;filter:drop-shadow(0 22px 16px #0009)}
+.capture.tee-stage svg.tee-design-svg{position:absolute;inset:0;width:100%;height:100%;max-height:none;margin:0;display:block;overflow:visible}
+.hero-tee{position:relative;width:min(82%,340px);aspect-ratio:660/880;filter:drop-shadow(0 28px 18px #0008)}
+.hero-tee-img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;pointer-events:none;user-select:none;-webkit-user-drag:none}
+.hero-tee-print{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:1px;background:none;color:#f8f7f0;padding:0;line-height:1;font-weight:900;letter-spacing:.3px;white-space:nowrap;text-shadow:0 1px 1px #0005;font-size:clamp(10px,1.45vw,16px)}
+.hero-tee-print.light{color:#141414;text-shadow:0 1px 1px #fff6}
+.hero-tee-print span{color:#ef4444;font-size:.72em}
+.hero-tee-print.light span{color:#dc2626}
+.hero-tee-print b{font-weight:900}
