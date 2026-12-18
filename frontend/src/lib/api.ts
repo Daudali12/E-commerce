@@ -1,7 +1,7 @@
 function defaultApiUrl() {
-  if (typeof window !== 'undefined' && window.location.hostname) {
-    return `${window.location.protocol}//${window.location.hostname}:5000/api`;
-  }
+  // Browser requests stay on the same origin and Next.js proxies /api to the
+  // backend, so checkout works from localhost, 127.0.0.1, LAN or any tunnel.
+  if (typeof window !== 'undefined') return '/api';
   return 'http://localhost:5000/api';
 }
 const API = process.env.NEXT_PUBLIC_API_URL || defaultApiUrl();

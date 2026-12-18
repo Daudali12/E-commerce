@@ -1,11 +1,27 @@
 import Stripe from 'stripe';
 import Order from '../models/Order.js';
 import { buildOrder } from './orderController.js';
+import { isAllowedOrigin } from '../config/origins.js';
 
 const fail = (message, status = 400) => Object.assign(new Error(message), { status, expose: true });
 function stripeClient() {
   if (!process.env.STRIPE_SECRET_KEY) throw fail('Card payments are not configured', 503);
   return new Stripe(process.env.STRIPE_SECRET_KEY);
+}
+// Return the browser origin when it is trusted so Stripe redirects back to the
+// exact host the customer is using (localhost, 127.0.0.1, LAN, configured domain).
+function clientOrigin(req) {
+  const forwardedHost = req.headers['x-forwarded-host'];
+  const forwardedProto = String(req.headers['x-forwarded-proto'] || 'http').split(',')[0].trim();
+  const host = forwardedHost || req.headers.host;
+  const candidates = [req.headers.origin, host ? `${forwardedProto}://${host}` : ''];
+  for (const candidate of candidates) {
+    try {
+      const origin = new URL(candidate).origin;
+      if (isAllowedOrigin(origin)) return origin;
+    } catch { /* try next candidate */ }
+  }
+  return new URL(process.env.CLIENT_URL || 'http://localhost:3000').origin;
 }
 
 export async function createCheckoutSession(req, res, next) {
@@ -17,7 +33,7 @@ export async function createCheckoutSession(req, res, next) {
     if (!['pkr', 'usd'].includes(currency)) throw fail('Unsupported payment currency', 503);
     const usdPrice = Number(process.env.STRIPE_USD_UNIT_AMOUNT);
     if (currency === 'usd' && (!Number.isSafeInteger(usdPrice) || usdPrice < 50)) throw fail('USD pricing is not configured', 503);
-    const client = new URL(process.env.CLIENT_URL || 'http://localhost:3000').origin;
+    const client = clientOrigin(req);
     order = await buildOrder(req.body, 'Card');
     const amounts = order.items.map(item => currency === 'pkr' ? Math.round(item.unitPrice * 100) : usdPrice);
     order.paymentCurrency = currency;
