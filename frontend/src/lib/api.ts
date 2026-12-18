@@ -1,21 +1,85 @@
-function defaultApiUrl() {
-  // Browser requests stay on the same origin and Next.js proxies /api to the
-  // backend, so checkout works from localhost, 127.0.0.1, LAN or any tunnel.
-  if (typeof window !== 'undefined') return '/api';
-  return 'http://localhost:5000/api';
+export const DEFAULT_API_URL = 'http://localhost:5000/api';
+
+export function normalizeApiBase(raw?: string): string {
+  const value = (raw ?? '').trim();
+  if (!value) return DEFAULT_API_URL;
+  if (value.startsWith('/')) return value.replace(/\/+$/, '') || '/api';
+  try {
+    const url = new URL(value);
+    url.pathname = url.pathname.replace(/\/{2,}/g, '/').replace(/\/+$/, '');
+    url.search = '';
+    url.hash = '';
+    if (!url.pathname.endsWith('/api')) url.pathname = `${url.pathname}/api`;
+    return url.toString().replace(/\/+$/, '');
+  } catch {
+    return value.replace(/\/{2,}/g, '/').replace(/\/+$/, '');
+  }
 }
-const API = process.env.NEXT_PUBLIC_API_URL || defaultApiUrl();
-export const assetUrl = (url: string) => !url || /^(https?:|data:|blob:)/.test(url) || url.startsWith('/products/') ? url : `${API.replace(/\/api\/?$/, '')}${url}`;
+
+const API = normalizeApiBase(process.env.NEXT_PUBLIC_API_URL);
+const SAME_ORIGIN_API = '/api';
+
+function joinUrl(base: string, path: string): string {
+  return `${base.replace(/\/+$/, '')}/${path.replace(/^\/+/, '')}`;
+}
+
+export const assetUrl = (url: string) => !url || /^(https?:|data:|blob:)/.test(url) || url.startsWith('/products/') || url.startsWith('/uploads/')
+  ? url
+  : `${API.replace(/\/api\/?$/, '')}${url.startsWith('/') ? '' : '/'}${url}`;
+
+async function readResponse(response: Response): Promise<Record<string, unknown>> {
+  const text = await response.text().catch(() => '');
+  if (!text) return {};
+  try {
+    const parsed: unknown = JSON.parse(text);
+    return parsed && typeof parsed === 'object' ? parsed as Record<string, unknown> : { message: String(parsed) };
+  } catch {
+    return { message: text.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 300) };
+  }
+}
+
+function networkDetail(error: unknown): string {
+  const cause = (error as { cause?: { code?: string; message?: string } } | null)?.cause;
+  if (cause?.code) return cause.code;
+  if (cause?.message) return cause.message;
+  return error instanceof Error ? error.message : 'Network error';
+}
+
 export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
   const headers = new Headers(options.headers);
-  if (options.body && !(options.body instanceof FormData)) headers.set('Content-Type', 'application/json');
-  let response: Response;
-  try {
-    response = await fetch(`${API}${path}`, { ...options, headers });
-  } catch {
-    throw new Error('Could not reach the store server. Please make sure the backend is running and try again.');
+  const method = (options.method || 'GET').toUpperCase();
+  const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
+  if (options.body && !isFormData && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+
+  const endpoints = [joinUrl(API, path)];
+  // In the browser, fall back to the same-origin Next.js proxy if the direct
+  // backend URL is blocked by the network/firewall/CORS.
+  if (typeof window !== 'undefined' && API !== SAME_ORIGIN_API) endpoints.push(joinUrl(SAME_ORIGIN_API, path));
+
+  let lastNetworkError: unknown;
+  for (let index = 0; index < endpoints.length; index++) {
+    const url = endpoints[index];
+    let response: Response;
+    try {
+      response = await fetch(url, { ...options, headers });
+    } catch (error) {
+      lastNetworkError = error;
+      console.error(`[api] Network error: ${method} ${url}`, networkDetail(error));
+      continue;
+    }
+    const data = await readResponse(response);
+    if (!response.ok) {
+      const message = (typeof data.message === 'string' && data.message)
+        || (typeof data.error === 'string' && data.error)
+        || `Request failed (${response.status})`;
+      console.error(`[api] ${method} ${url} returned ${response.status}: ${message}`, data);
+      throw new Error(message);
+    }
+    if (index > 0) console.info(`[api] ${method} ${path} succeeded via same-origin proxy.`);
+    return data as T;
   }
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.message || `Request failed (${response.status})`);
-  return data as T;
+
+  const detail = networkDetail(lastNetworkError);
+  console.error(`[api] ${method} ${path} failed on every endpoint`, lastNetworkError);
+  throw new Error(`Could not reach the store server at ${API}${detail ? ` (${detail})` : ''}. Make sure the backend is running on port 5000 and try again.`);
 }

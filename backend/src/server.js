@@ -17,16 +17,23 @@ import { isAllowedOrigin } from './config/origins.js';
 import { webhook } from './controllers/paymentController.js';
 const app = express();
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
-app.use(cors({
+const corsOptions = {
   origin(origin, callback) {
+    // Allow same-origin/server requests and trusted storefront origins.
     if (!origin || isAllowedOrigin(origin)) return callback(null, true);
     return callback(null, false);
   },
   credentials: true,
-}));
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'Accept', 'Origin', 'X-Requested-With'],
+  optionsSuccessStatus: 204,
+};
+app.use(cors(corsOptions));
 app.use(morgan('combined'));
+// Stripe needs the raw request body for signature verification, so mount the
+// webhook before the JSON body parser.
 app.post('/api/payments/webhook', express.raw({ type: 'application/json' }), webhook);
-app.use(express.json({ limit: '1mb' }));
+app.use(express.json({ limit: '10mb' }));
 app.use('/uploads', express.static(uploadDir, { index: false, fallthrough: false, setHeaders: res => res.setHeader('X-Content-Type-Options', 'nosniff') }));
 app.get('/api/health', (_req, res) => res.json({ status: 'ok', message: 'Custom Tee Studio API is running' }));
 app.use('/api/upload', uploadRoutes);
