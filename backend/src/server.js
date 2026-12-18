@@ -13,22 +13,17 @@ import designRoutes from './routes/designRoutes.js';
 import orderRoutes from './routes/orderRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 import paymentRoutes from './routes/paymentRoutes.js';
-import { isAllowedOrigin } from './config/origins.js';
 import { webhook } from './controllers/paymentController.js';
 const app = express();
-app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 const corsOptions = {
-  origin(origin, callback) {
-    // Allow same-origin/server requests and trusted storefront origins.
-    if (!origin || isAllowedOrigin(origin)) return callback(null, true);
-    return callback(null, false);
-  },
+  origin: process.env.CLIENT_URL || 'http://localhost:3000',
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'Accept', 'Origin', 'X-Requested-With'],
-  optionsSuccessStatus: 204,
+  allowedHeaders: ['Content-Type', 'Authorization'],
 };
 app.use(cors(corsOptions));
+app.options('*', cors(corsOptions));
+app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 app.use(morgan('combined'));
 // Stripe needs the raw request body for signature verification, so mount the
 // webhook before the JSON body parser.

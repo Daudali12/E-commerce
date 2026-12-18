@@ -30,6 +30,16 @@ export const assetUrl = (url: string) => !url || /^(https?:|data:|blob:)/.test(u
 async function readResponse(response: Response): Promise<Record<string, unknown>> {
   const text = await response.text().catch(() => '');
   if (!text) return {};
+  const contentType = response.headers.get('content-type') || '';
+  const looksHtml = contentType.includes('text/html') || /^\s*(<!doctype|<html|<head|<body)/i.test(text) || /^\d{3}:\s*Internal Server Error/i.test(text);
+  if (looksHtml) {
+    const title = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(text)?.[1];
+    const cleanTitle = title?.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+    return {
+      message: cleanTitle || `Server returned an unexpected error page (${response.status}). Please check the backend logs and try again.`,
+      raw: text.replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 300),
+    };
+  }
   try {
     const parsed: unknown = JSON.parse(text);
     return parsed && typeof parsed === 'object' ? parsed as Record<string, unknown> : { message: String(parsed) };

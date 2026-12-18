@@ -10,30 +10,37 @@ const DROP_HEADERS = new Set([
 ]);
 
 export async function proxyToBackend(req: NextRequest, segments: string[], prefix: string): Promise<Response> {
-  const target = `${BACKEND}${prefix}/${segments.map(encodeURIComponent).join('/')}${req.nextUrl.search}`;
-  const headers = new Headers();
-  req.headers.forEach((value, key) => {
-    const lower = key.toLowerCase();
-    if (DROP_HEADERS.has(lower) || lower === 'origin' || lower === 'referer') return;
-    headers.set(key, value);
-  });
-  const originalHost = req.headers.get('host');
-  if (originalHost) headers.set('x-forwarded-host', originalHost);
-  headers.set('x-forwarded-proto', req.nextUrl.protocol.replace(':', ''));
-
-  const init: RequestInit = { method: req.method, headers, redirect: 'manual', cache: 'no-store' };
-  if (req.method !== 'GET' && req.method !== 'HEAD') init.body = await req.arrayBuffer();
-
-  let response: Response;
+  const pathLabel = `${prefix}/${segments.join('/')}`;
   try {
-    response = await fetch(target, init);
-  } catch {
-    return Response.json({ message: 'Store server is unavailable. Please make sure the backend is running and try again.' }, { status: 502 });
-  }
+    const target = `${BACKEND}${prefix}/${segments.map(encodeURIComponent).join('/')}${req.nextUrl.search}`;
+    const headers = new Headers();
+    req.headers.forEach((value, key) => {
+      const lower = key.toLowerCase();
+      if (DROP_HEADERS.has(lower) || lower === 'origin' || lower === 'referer') return;
+      headers.set(key, value);
+    });
+    const originalHost = req.headers.get('host');
+    if (originalHost) headers.set('x-forwarded-host', originalHost);
+    headers.set('x-forwarded-proto', req.nextUrl.protocol.replace(':', ''));
 
-  const responseHeaders = new Headers();
-  response.headers.forEach((value, key) => {
-    if (!DROP_HEADERS.has(key.toLowerCase())) responseHeaders.set(key, value);
-  });
-  return new Response(response.body, { status: response.status, headers: responseHeaders });
+    const init: RequestInit = { method: req.method, headers, redirect: 'manual', cache: 'no-store' };
+    if (req.method !== 'GET' && req.method !== 'HEAD') init.body = await req.arrayBuffer();
+
+    let response: Response;
+    try {
+      response = await fetch(target, init);
+    } catch (error) {
+      console.error(`[proxy] ${req.method} ${pathLabel} could not reach ${BACKEND}:`, error);
+      return Response.json({ message: 'Store server is unavailable. Please make sure the backend is running and try again.' }, { status: 502 });
+    }
+
+    const responseHeaders = new Headers();
+    response.headers.forEach((value, key) => {
+      if (!DROP_HEADERS.has(key.toLowerCase())) responseHeaders.set(key, value);
+    });
+    return new Response(response.body, { status: response.status, headers: responseHeaders });
+  } catch (error) {
+    console.error(`[proxy] ${req.method} ${pathLabel} failed:`, error);
+    return Response.json({ message: 'Store server request failed. Please check the backend logs and try again.' }, { status: 502 });
+  }
 }
