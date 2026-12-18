@@ -12,6 +12,29 @@ import AmbientGlow from '../shared/AmbientGlow';
 const K = 1.65;
 const CENTER_X = 330;
 const CENTER_Y = 395;
+const MAX_LINE_CHARS = 14;
+
+// Wrap the print text so long words and sentences break onto a second (or third) line.
+function wrapText(text: string): string[] {
+  const lines: string[] = [];
+  for (const paragraph of text.split(/\r?\n/)) {
+    const words = paragraph.trim().split(/\s+/).filter(Boolean);
+    if (!words.length) { lines.push(''); continue; }
+    let line = '';
+    for (const word of words) {
+      const candidate = line ? `${line} ${word}` : word;
+      if (candidate.length <= MAX_LINE_CHARS) { line = candidate; continue; }
+      if (line) lines.push(line);
+      let rest = word;
+      while (rest.length > MAX_LINE_CHARS) { lines.push(rest.slice(0, MAX_LINE_CHARS)); rest = rest.slice(MAX_LINE_CHARS); }
+      line = rest;
+    }
+    if (line) lines.push(line);
+  }
+  const limited = lines.slice(0, 4);
+  if (lines.length > 4) limited[3] = `${limited[3].slice(0, MAX_LINE_CHARS - 1)}…`;
+  return limited.length ? limited : [''];
+}
 
 type Props = { design: Design; onChange: (design: Design) => void; canvasRef: React.RefObject<HTMLDivElement | null>; printVersion: number; exporting: boolean };
 
@@ -20,6 +43,10 @@ function TeeFace({ design, onChange, printVersion, exporting }: Omit<Props, 'can
   const patternId = useId().replace(/:/g, '');
   const drag = useRef<{ x: number; y: number; px: number; py: number } | null>(null);
   const p = design.position;
+  const lines = wrapText(design.customText);
+  const fontSize = lines.length > 3 ? 14 : lines.length > 2 ? 16 : 18;
+  const lineHeight = Math.round(fontSize * 1.22);
+  const startY = (design.uploadedImageUrl ? 48 : 6) - ((lines.length - 1) * lineHeight) / 2;
   return <div className="tee-real">
     <img className="tee-photo" src={shirtPhoto(design.side, design.shirtColor)} alt="" draggable={false} />
     <svg className="tee-design-svg" viewBox="0 0 660 880" role="img" aria-label={`${design.shirtColor} tee ${design.side} preview`}
@@ -35,7 +62,7 @@ function TeeFace({ design, onChange, printVersion, exporting }: Omit<Props, 'can
         style={{ cursor: 'move', touchAction: 'none', filter: design.printStyle === 'Neon / Glow' ? `drop-shadow(0 0 5px ${design.textColor})` : undefined }}>
         <motion.g key={exporting ? 'export' : printVersion} initial={exporting || reduced || !printVersion ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: .6, delay: .12 }} mask={design.printStyle === 'Vintage / Distressed' ? `url(#${patternId}-mask)` : undefined}>
           {design.uploadedImageUrl && <image href={assetUrl(design.uploadedImageUrl)} x="-52" y="-55" width="104" height="80" preserveAspectRatio="xMidYMid meet"/>}
-          <text x="0" y={design.uploadedImageUrl ? 48 : 6} textAnchor="middle" fill={design.textColor} fontFamily={design.font} fontSize="18" fontWeight={design.printStyle === 'Minimalist Typography' ? '400' : '800'}>{design.customText.slice(0, 25)}</text>
+          <text x="0" y={startY} textAnchor="middle" fill={design.textColor} fontFamily={design.font} fontSize={fontSize} fontWeight={design.printStyle === 'Minimalist Typography' ? '400' : '800'}>{lines.map((line, index) => <tspan key={index} x="0" dy={index === 0 ? 0 : lineHeight}>{line || ' '}</tspan>)}</text>
         </motion.g>
         <rect x="-70" y="-70" width="140" height="140" fill="transparent"/>
       </g>
