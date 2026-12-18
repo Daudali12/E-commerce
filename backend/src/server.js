@@ -19,7 +19,8 @@ const app = express();
 const corsOptions = {
   origin(origin, callback) {
     if (!origin || isAllowedOrigin(origin)) return callback(null, true);
-    return callback(new Error(`Origin ${origin} is not allowed by CORS`));
+    // Reject by omitting the ACAO header; never turn CORS into a 500.
+    return callback(null, false);
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
