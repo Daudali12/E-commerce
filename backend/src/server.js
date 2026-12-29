@@ -15,7 +15,9 @@ import authRoutes from './routes/authRoutes.js';
 import paymentRoutes from './routes/paymentRoutes.js';
 import { webhook } from './controllers/paymentController.js';
 import { isAllowedOrigin } from './config/origins.js';
+import { normalizePath } from './middleware/normalizePath.js';
 const app = express();
+app.use(normalizePath);
 const corsOptions = {
   origin(origin, callback) {
     if (!origin || isAllowedOrigin(origin)) return callback(null, true);

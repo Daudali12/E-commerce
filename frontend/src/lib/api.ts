@@ -23,9 +23,9 @@ function joinUrl(base: string, path: string): string {
   return `${base.replace(/\/+$/, '')}/${path.replace(/^\/+/, '')}`;
 }
 
-/** Always builds the direct backend URL, e.g. http://localhost:5000/api/payments/create-checkout-session */
+/** Browser requests use the same-origin proxy, including on deployed sites. */
 export function apiUrl(path: string): string {
-  return joinUrl(API, path);
+  return joinUrl(typeof window !== 'undefined' ? '/api' : API, path);
 }
 
 export const assetUrl = (url: string) => !url || /^(https?:|data:|blob:)/.test(url) || url.startsWith('/products/') || url.startsWith('/uploads/')
@@ -71,7 +71,7 @@ function networkDetail(error: unknown): string {
 }
 
 export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const url = apiUrl(path); // direct to the Express backend, never a Next.js /api route
+  const url = apiUrl(path);
   const method = (options.method || 'GET').toUpperCase();
   const headers = new Headers(options.headers);
   const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;

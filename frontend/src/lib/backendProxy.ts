@@ -1,9 +1,10 @@
 import type { NextRequest } from 'next/server';
+import { backendTarget } from './backendUrl';
 
 // Same-origin proxy: the browser only talks to the Next.js server (port 3000),
 // which forwards /api and /uploads to the Express backend (port 5000). This
 // avoids browser CORS/firewall/host issues on localhost, 127.0.0.1 and LAN.
-const BACKEND = (process.env.BACKEND_URL || 'http://localhost:5000').replace(/\/$/, '');
+const BACKEND = (process.env.BACKEND_URL || (process.env.NODE_ENV !== 'production' ? 'http://localhost:5000' : '')).replace(/\/$/, '');
 const DROP_HEADERS = new Set([
   'connection', 'keep-alive', 'proxy-authenticate', 'proxy-authorization', 'te', 'trailer',
   'transfer-encoding', 'upgrade', 'host', 'content-length', 'accept-encoding', 'content-encoding',
@@ -12,7 +13,8 @@ const DROP_HEADERS = new Set([
 export async function proxyToBackend(req: NextRequest, segments: string[], prefix: string): Promise<Response> {
   const pathLabel = `${prefix}/${segments.join('/')}`;
   try {
-    const target = `${BACKEND}${prefix}/${segments.map(encodeURIComponent).join('/')}${req.nextUrl.search}`;
+    if (!BACKEND) return Response.json({ message: 'Store backend is not configured. Set BACKEND_URL on the frontend hosting service.' }, { status: 503 });
+    const target = backendTarget(BACKEND, prefix, segments, req.nextUrl.search);
     const headers = new Headers();
     req.headers.forEach((value, key) => {
       const lower = key.toLowerCase();
