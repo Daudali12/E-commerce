@@ -16,7 +16,7 @@ export default function Navbar() {
   const reduced = useReducedMotion();
   const accountLabel = user ? user.name.split(' ')[0] : 'Account';
   const isAdminPath = pathname.startsWith('/admin');
-  return <header className="header motion-header" onKeyDown={e => { if (e.key === 'Escape') { setMenu(false); toggle.current?.focus(); } }}>
+  return <header className="header motion-header bg-white/75 backdrop-blur-xl" onKeyDown={e => { if (e.key === 'Escape') { setMenu(false); toggle.current?.focus(); } }}>
     <Link className="brand" href="/" onClick={() => setMenu(false)}>THREAD<span> / </span>STUDIO</Link>
     <nav className="desktop-nav" aria-label="Main navigation">{links.map(([href, label]) => <Link key={href} href={href} aria-current={pathname === href ? 'page' : undefined}>{label}</Link>)}</nav>
     <div className="header-actions">

@@ -23,7 +23,7 @@ function Studio(){const router=useRouter(),params=useSearchParams(),canvasRef=us
      await document.fonts.ready;
      await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
      const canvas = await html2canvas(canvasRef.current!, {
-       useCORS: true, backgroundColor: '#1c1c1c', scale: 2,
+       useCORS: true, backgroundColor: '#F4F4F5', scale: 2,
        onclone: async doc => {
          doc.querySelectorAll('.print-guide, .print-sweep').forEach(el => el.remove());
          const capture = doc.querySelector('.capture');

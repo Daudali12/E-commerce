@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef } from 'react';
 import { LayoutGroup, motion, useAnimationControls, useReducedMotion } from 'framer-motion';
-import type { Design, Side } from '../../types';
+import type { Design, Side, ShirtColor } from '../../types';
 import { shirtPhoto } from '../../lib/printStyles';
 import { assetUrl } from '../../lib/api';
 import AmbientGlow from '../shared/AmbientGlow';
@@ -47,8 +47,8 @@ function TeeFace({ design, onChange, printVersion, exporting }: Omit<Props, 'can
   const fontSize = lines.length > 3 ? 14 : lines.length > 2 ? 16 : 18;
   const lineHeight = Math.round(fontSize * 1.22);
   const startY = (design.uploadedImageUrl ? 48 : 6) - ((lines.length - 1) * lineHeight) / 2;
-  return <div className="tee-real">
-    <img className="tee-photo" src={shirtPhoto(design.side, design.shirtColor)} alt="" draggable={false} />
+  return <div className={`tee-real${design.shirtColor === 'White' ? ' white-tee' : ''}`}>
+    {exporting ? <img className="tee-photo" src={shirtPhoto(design.side, design.shirtColor)} alt="" draggable={false} /> : (['Black', 'White', 'Forest Green', 'Red'] as ShirtColor[]).map(color => <motion.img key={color} className="tee-photo" src={shirtPhoto(design.side, color)} alt="" draggable={false} initial={false} animate={{ opacity: design.shirtColor === color ? 1 : 0 }} transition={{ duration: reduced ? 0 : .55 }} />)}
     <svg className="tee-design-svg" viewBox="0 0 660 880" role="img" aria-label={`${design.shirtColor} tee ${design.side} preview`}
       onPointerMove={event => {
         if (!drag.current || exporting) return;
